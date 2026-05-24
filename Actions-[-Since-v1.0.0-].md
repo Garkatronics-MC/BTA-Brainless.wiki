@@ -1,5 +1,5 @@
 An `Action<T>` wraps a runnable with guard rules and result callbacks.
-Rules are checked before execution — if any fail, the action is blocked and error callbacks fire.
+Rules are checked before execution. If any fail, the action is blocked and error callbacks fire.
  
 ```java
 Action<Player> attack = Action.create(player -> player.dealDamage(10))
