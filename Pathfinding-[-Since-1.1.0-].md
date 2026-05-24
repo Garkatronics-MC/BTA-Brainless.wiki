@@ -1,6 +1,6 @@
 
 Brainless ships [Pathetic](https://github.com/bsommerfeld/pathetic) as a transitive dependency.
-`MobPathfinder` wraps it to eliminate boilerplate — extend it and get A* pathfinding out of the box.
+`MobPathfinder` wraps it to eliminate boilerplate. Extend it and get A* pathfinding out of the box.
  
 ---
  
