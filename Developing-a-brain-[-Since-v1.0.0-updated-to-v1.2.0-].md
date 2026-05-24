@@ -147,20 +147,20 @@ AI.<MyMob>factory(
  
 ### Concepts
  
-**JobDefinition** — pairs a desire node with a job factory.
+**JobDefinition**: pairs a desire node with a job factory.
 The factory is a `Supplier<List<Job>>` called fresh each time the job starts.
  
-**category** — priority tier. A job in category `2` always interrupts one in category `0`,
+**category**: priority tier. A job in category `2` always interrupts one in category `0`,
 regardless of desire values.
  
-**threshold** — minimum desire gap required to interrupt the current job within the same category.
+**threshold**: minimum desire gap required to interrupt the current job within the same category.
 Prevents constant job-switching when desires are close in value.
  
-**job sequence** — `List.of(jobA, jobB)` runs jobs in order.
+**job sequence**: `List.of(jobA, jobB)` runs jobs in order.
 When `jobA` completes, the scheduler automatically advances to `jobB`.
 Jobs are flat and independent — neither knows about the other.
  
-**job parent** — each job in a sequence receives the name of the previous job via `setParent(...)`.
+**job parent**: each job in a sequence receives the name of the previous job via `setParent(...)`.
 Useful for conditional behavior inside a job.
  
 ```java
