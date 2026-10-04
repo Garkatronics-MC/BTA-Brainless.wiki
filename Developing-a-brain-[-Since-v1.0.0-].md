@@ -1,3 +1,7 @@
+> updated to v1.2.0
+
+> deprecated since 1.5.0-pre1, use instead "agent" package.
+
 ## Brain
  
 The brain models an entity's internal state and desire system.
