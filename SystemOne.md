@@ -36,7 +36,7 @@ SystemOne.Request request = SystemOne.request("You're in danger!", "jev-latest")
 	)));
 
 CompletableFuture<Void> job = provider.sendAsync(request)
-	.orTimeout(30, TimeUnit.SECONDS)      // límite total, incluidos reintentos
+	.orTimeout(30, TimeUnit.SECONDS)
 	.handle((res, ex) -> {
 		if (ex != null) {
 			Throwable cause = unwrap(ex);
