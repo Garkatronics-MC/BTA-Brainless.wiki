@@ -4,6 +4,7 @@ For example: Jev is TypeSafe’s flagship model and the first System One model.
 See [https://docs.typesafe.ai/concepts/system-one](https://docs.typesafe.ai/concepts/system-one)
 
 ## Sync Example
+```java
 SystemOneProvider provider = new GenericProvider();
 
 SystemOne.Request request = SystemOne.request("You're in danger!", "jev-latest")
@@ -22,7 +23,7 @@ try {
 		System.err.println("Causa: " + e.getCause());
 	}
 }
-
+```
 ## Async Example
 ```java
 SystemOneProvider provider = new GenericProvider();
