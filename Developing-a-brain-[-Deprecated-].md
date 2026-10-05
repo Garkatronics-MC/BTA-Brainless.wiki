@@ -2,7 +2,7 @@
 
 > updated to v1.2.0
 
-> deprecated since 1.5.0-pre1, use instead "agent" package.
+> deprecated since 1.5.0-pre1, use "agent" package instead.
 
 ## Brain
  
