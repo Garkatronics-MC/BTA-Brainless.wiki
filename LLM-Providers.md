@@ -12,6 +12,7 @@ LlmResponse reply = provider.complete(LlmRequest.of("gpt-4o-mini",
 System.out.println(reply.text());
 
 // non-blocking
+LlmRequest request = LlmRequest.of("gpt-4o-mini", LlmRequest.Message.user("Say hello"));
 CompletableFuture<LlmResponse> later = provider.completeAsync(request);
 ```
 
@@ -22,6 +23,28 @@ CompletableFuture<LlmResponse> later = provider.completeAsync(request);
 ## Tool calls and metadata
 
 A request can declare function tools (`LlmTool`) and a `LlmToolChoice` (`AUTO`, `NONE`, `REQUIRED`, `named(tool)`). `LlmResponse.toolCalls()` exposes each call as `LlmToolCall(id, name, arguments, metadata)`, with `arguments` parsed into an immutable ordered JSON object. Assistant tool-call turns and `role:"tool"` results are built with `Message.assistantToolCalls(...)` and `Message.tool(callId, content)`; arguments are serialized as a JSON string on the wire. Requests without tools keep the exact previous wire shape. Malformed tool definitions/calls fail with `LlmException` naming the tool/id; non-textual response content fails, and `content: null` with tool calls yields empty text.
+
+```java
+LlmTool weatherTool = new LlmTool("get_weather", "Look up the weather", Map.of(
+    "type", "object",
+    "properties", Map.of("city", Map.of("type", "string")),
+    "required", List.of("city")));
+
+LlmRequest request = new LlmRequest("gpt-4o-mini",
+    List.of(LlmRequest.Message.user("What is the weather in Rosario?")),
+    List.of(weatherTool), LlmToolChoice.AUTO);
+LlmResponse reply = provider.complete(request);
+for (LlmToolCall call : reply.toolCalls()) {
+    // call.id(), call.name(), call.arguments() (immutable Map<String, Object>)
+}
+
+// Send the assistant tool-call turn and the tool result back to the model:
+LlmRequest followUp = new LlmRequest("gpt-4o-mini", List.of(
+    LlmRequest.Message.user("What is the weather in Rosario?"),
+    LlmRequest.Message.assistantToolCalls(null, reply.toolCalls(), reply.metadata()),
+    LlmRequest.Message.tool(reply.toolCalls().get(0).id(), "{\"tempC\":21}")
+), List.of(weatherTool), LlmToolChoice.AUTO);
+```
 
 Opaque provider metadata round-trips: unknown assistant-message fields (`reasoning_content` from DeepSeek, `reasoning`/`reasoning_details` from OpenRouter) become `LlmResponse.metadata()` and can be passed into `Message.withMetadata(...)`/`assistantToolCalls(..., metadata)`; unknown tool-call sibling fields (`extra_content.google.thought_signature` from Gemini) become `LlmToolCall.metadata()` and are re-emitted with the call on subsequent requests. Metadata is ordered/immutable, allows JSON nulls, rejects cycles and reserved core keys. Boundary: only assistant message siblings and tool-call item siblings are preserved; fields inside `function` or at response top level are ignored.
 
@@ -35,9 +58,16 @@ The caller's tool choice applies only to the first provider request; follow-up r
 LlmToolRegistry registry = LlmToolRegistry.builder()
     .register(weatherTool, args -> Map.of("tempC", 21))
     .build();
-LlmToolResult result = new LlmToolLoop(provider, registry).run(new LlmRequest(
-    "gpt-4o-mini", List.of(LlmRequest.Message.user("Weather?")),
+
+LlmToolLoop loop = new LlmToolLoop(provider, registry);
+LlmToolResult result = loop.run(new LlmRequest("gpt-4o-mini",
+    List.of(LlmRequest.Message.user("What is the weather in Rosario?")),
     registry.tools(), LlmToolChoice.AUTO));
+
+String answer = result.response().text();
+List<LlmRequest.Message> transcript = result.messages();
+List<LlmToolResult.ToolExecution> executed = result.executions();
+LlmResponse.Usage used = result.usage(); // accumulated over all provider turns
 ```
 
 `run(...)` is synchronous and runs handlers on the calling thread. Do not call it on the server tick thread with a real HTTP provider. Response metadata (`reasoning_content` etc.) is forwarded onto the assistant tool-call turn automatically.
@@ -45,7 +75,9 @@ LlmToolResult result = new LlmToolLoop(provider, registry).run(new LlmRequest(
 For non-blocking use, `runAsync(request, toolExecutor)` uses the provider's async path and runs response processing and all handlers on the supplied executor (use one that dispatches to the server tick thread for world-touching tools); multiple calls remain sequential. Cancelling or timing out (`orTimeout`) the returned future stops any further provider requests and handlers, including queued tasks, and never overwrites the caller's future. Null request returns a failed future with `NullPointerException`; a null executor throws `NullPointerException` synchronously. Provider/loop failures and executor rejection complete the future exceptionally with `LlmToolLoopException` carrying partial state and cause. Sync and async share the same execution core for permissions, sanitized error results, traceability and usage.
 
 ```java
-CompletableFuture<LlmToolResult> pending = loop.runAsync(request, serverTickExecutor);
+CompletableFuture<LlmToolResult> pending = loop.runAsync(new LlmRequest("gpt-4o-mini",
+    List.of(LlmRequest.Message.user("What is the weather in Rosario?")),
+    registry.tools(), LlmToolChoice.AUTO), serverTickExecutor);
 LlmToolResult result = pending.get(10, TimeUnit.SECONDS);
 ```
 

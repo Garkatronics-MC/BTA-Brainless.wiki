@@ -11,7 +11,7 @@ Brainless is a game AI library for [Better Than Adventure](https://betterthanadv
 - [Pathfinding](Pathfinding) — `MobNavigator`, `MobBody` and walk validation
 - [Smart objects](Smart-Objects) — nearby interactables as GOAP actions
 - [Finite state machine](Finite-State-Machine) — standalone FSM utility
-- [LLM providers](LLM-Providers) — chat-completion client with OpenAI, OpenRouter and OpenCode presets and its configuration
+- [LLM providers](LLM-Providers) — OpenAI-compatible chat client, presets, tool calls, provider metadata, sync/async tool loop and configuration
 - [SystemOne](SystemOne) — external classifier provider
 
 The library ships an example mob in the `example` package (`ExampleAgent`, `ExampleZombie`); see the repository `README.md` for the package layout and build commands.
