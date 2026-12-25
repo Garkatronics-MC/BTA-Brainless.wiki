@@ -63,4 +63,4 @@ job.join();
 
 ## Config
 
-`ModConfig` declares URL and API-key TOML entries, but the provider takes its URL and key explicitly in the constructor; nothing reads the config automatically. `Brainless.CONFIG` exposes the TOML handler if you want to read it.
+SystemOne settings live in the same mod config as the LLM provider settings, under `[SystemOne]` (`url` and `api_key`). `ModConfig` loads them into `Brainless.CONFIG` (a `ProviderConfig`), and `ProviderConfig.buildSystemOneProvider()` builds the provider from them; the provider itself still receives URL and key explicitly in its constructor. See [LLM providers](LLM-Providers) for the full configuration schema.
