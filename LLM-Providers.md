@@ -1,4 +1,4 @@
-The `llm` package is a standalone chat-completion client: it is not wired into the `Agent` tick, does not stream, and does not call tools.
+The `llm` package is a standalone chat-completion client: it is not wired into the `Agent` tick and does not stream. It supports non-streaming OpenAI-style function tool calls (with optional helper loops).
 
 ## Provider seam
 
@@ -18,6 +18,36 @@ CompletableFuture<LlmResponse> later = provider.completeAsync(request);
 - `LlmRequest` carries the model and role-tagged messages (`Message.system/user/assistant`); content is validated on construction.
 - `LlmResponse` carries the reply text, model name and `Usage(inputTokens, outputTokens)`; missing usage counts read as zero.
 - `LlmException` is the single failure type: a blank API key or base URL fails visibly before any request, non-2xx responses surface the status and body, and unparseable or empty responses fail with "Bad response". The API key is never included in errors or logs.
+
+## Tool calls and metadata
+
+A request can declare function tools (`LlmTool`) and a `LlmToolChoice` (`AUTO`, `NONE`, `REQUIRED`, `named(tool)`). `LlmResponse.toolCalls()` exposes each call as `LlmToolCall(id, name, arguments, metadata)`, with `arguments` parsed into an immutable ordered JSON object. Assistant tool-call turns and `role:"tool"` results are built with `Message.assistantToolCalls(...)` and `Message.tool(callId, content)`; arguments are serialized as a JSON string on the wire. Requests without tools keep the exact previous wire shape. Malformed tool definitions/calls fail with `LlmException` naming the tool/id; non-textual response content fails, and `content: null` with tool calls yields empty text.
+
+Opaque provider metadata round-trips: unknown assistant-message fields (`reasoning_content` from DeepSeek, `reasoning`/`reasoning_details` from OpenRouter) become `LlmResponse.metadata()` and can be passed into `Message.withMetadata(...)`/`assistantToolCalls(..., metadata)`; unknown tool-call sibling fields (`extra_content.google.thought_signature` from Gemini) become `LlmToolCall.metadata()` and are re-emitted with the call on subsequent requests. Metadata is ordered/immutable, allows JSON nulls, rejects cycles and reserved core keys. Boundary: only assistant message siblings and tool-call item siblings are preserved; fields inside `function` or at response top level are ignored.
+
+### Tool loop
+
+`LlmToolLoop` runs model/tool turns over an immutable `LlmToolRegistry` (tool definitions + handlers, registration order preserved, duplicates rejected). It executes handlers only for calls whose tool is declared in the request and registered; undeclared or unregistered calls become sanitized `{"error":...}` tool results and handlers are never invoked for them. Handler exceptions become fixed `{"error":"Tool '<name>' failed"}` results (never raw exception messages); serialization/cycle failures become serialization error results; `InterruptedException` restores the interrupt flag and aborts. `tool_choice=NONE` with model-returned tool calls aborts with `LlmToolLoopException` and zero handlers.
+
+The caller's tool choice applies only to the first provider request; follow-up requests use `AUTO`. `maxIterations` (default 5) counts provider requests; when reached with pending tool calls the loop throws without executing them. A successful `LlmToolResult` has the final response, transcript (including the final assistant message), ordered tool executions (including error results) and accumulated token usage. Failures after start throw `LlmToolLoopException` carrying partial messages/executions/usage and the cause. Provider HTTP retries never re-execute a handler. Some compatible servers (e.g. Ollama) ignore forced `tool_choice`; permissions are always enforced locally by the loop.
+
+```java
+LlmToolRegistry registry = LlmToolRegistry.builder()
+    .register(weatherTool, args -> Map.of("tempC", 21))
+    .build();
+LlmToolResult result = new LlmToolLoop(provider, registry).run(new LlmRequest(
+    "gpt-4o-mini", List.of(LlmRequest.Message.user("Weather?")),
+    registry.tools(), LlmToolChoice.AUTO));
+```
+
+`run(...)` is synchronous and runs handlers on the calling thread. Do not call it on the server tick thread with a real HTTP provider. Response metadata (`reasoning_content` etc.) is forwarded onto the assistant tool-call turn automatically.
+
+For non-blocking use, `runAsync(request, toolExecutor)` uses the provider's async path and runs response processing and all handlers on the supplied executor (use one that dispatches to the server tick thread for world-touching tools); multiple calls remain sequential. Cancelling or timing out (`orTimeout`) the returned future stops any further provider requests and handlers, including queued tasks, and never overwrites the caller's future. Null request returns a failed future with `NullPointerException`; a null executor throws `NullPointerException` synchronously. Provider/loop failures and executor rejection complete the future exceptionally with `LlmToolLoopException` carrying partial state and cause. Sync and async share the same execution core for permissions, sanitized error results, traceability and usage.
+
+```java
+CompletableFuture<LlmToolResult> pending = loop.runAsync(request, serverTickExecutor);
+LlmToolResult result = pending.get(10, TimeUnit.SECONDS);
+```
 
 ## Presets
 
