@@ -40,6 +40,7 @@ CompiledTemperament plan = temperament.compile();
 - Ask for a drive inside a band: `onHigh(Drive)` = `[0.7, 1.0]`, `onMedium(Drive)` = `[0.3, 0.7)`, `onLow(Drive)` = `[0.0, 0.3)`, or `onRange(min, max, [maxInclusive], Drive)`, `above(t, Drive)`, `below(t, Drive)`, `onExact(value, epsilon, Drive)`.
 - `debug(label)` prints each computed value to stdout.
 - `temperament.edit(name).bias(...)` mutates a node in the builder before compiling; `temperament.getNode(name)` exposes the node.
+- `temperament.extend()` returns a fresh independent copy (nodes copied, layers in the same order); editing the copy never affects the original. `layerFirst(name, config)` adds a layer that evaluates before every existing layer. `declaredDrives()` lists the drives the temperament can propose, and `getNodes()` exposes the nodes read-only.
 
 `Temperament` is a mutable builder. `compile()` returns an immutable `CompiledTemperament`; editing the temperament afterwards does not change an existing plan.
 

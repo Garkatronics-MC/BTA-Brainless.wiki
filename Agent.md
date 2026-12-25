@@ -27,6 +27,7 @@ new Agent(psyche, body, planner, goals, timer, actionSource)
 - `fallbackDrive(Drive)` may be `null` (no fallback: `NO_DRIVE`).
 - `body` is the `MobBody` each action's task acts on; it may be `null` when no action needs one.
 - `actionSource` is a `GoapActionSource` (`GoapState world -> List<GoapAction>`). Static actions are simply a source; `AgentMob.agent()` adds the nearby smart-object actions with `addActionSource`.
+- `cancelCurrent()` cancels the current task (it receives `CANCELLED`) and clears the active drive and plan; the next re-think can plan again. Adapters use it when replacing an agent, for example on a job change.
 
 ## Snapshot and facts
 

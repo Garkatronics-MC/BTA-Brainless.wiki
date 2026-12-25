@@ -43,6 +43,7 @@ GoapAction approach = new GoapAction(
 - `apply(state)` returns a new state with the effect applied (the input is not mutated).
 - `cost(state)` gives the step cost.
 - `createTask(body)` builds a fresh `Task` for the `MobBody` the agent holds. There is no id-to-task switch: an action cannot be planned without a task to run it.
+- `withTask(otherTask)` returns the same planner specification paired with a different task builder, so a specialised job can reuse an action's spec with its own task.
 
 ## GoapPlanner
 
